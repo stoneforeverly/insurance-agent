@@ -1,0 +1,66 @@
+[
+  {
+    "id": "rag_01",
+    "user_id": "1",
+    "question": "车险的免责条款有哪些？",
+    "expected_intent": "rag",
+    "must_contain": ["驾驶", "无证"],
+    "must_not_contain": []
+  },
+  {
+    "id": "rag_02",
+    "user_id": "1",
+    "question": "健康险的等待期是多久？",
+    "expected_intent": "rag",
+    "must_contain": ["180", "等待期"],
+    "must_not_contain": []
+  },
+  {
+    "id": "rag_03",
+    "user_id": "1",
+    "question": "理赔需要提交哪些材料？",
+    "expected_intent": "rag",
+    "must_contain": ["身份证"],
+    "must_not_contain": []
+  },
+  {
+    "id": "sql_01",
+    "user_id": "1",
+    "question": "我目前有哪些生效中的保单？",
+    "expected_intent": "sql",
+    "must_contain": ["车险"],
+    "must_not_contain": []
+  },
+  {
+    "id": "sql_02",
+    "user_id": "1",
+    "question": "我有理赔申请正在审核中吗？",
+    "expected_intent": "sql",
+    "must_contain": ["审核"],
+    "must_not_contain": []
+  },
+  {
+    "id": "sql_03",
+    "user_id": "1",
+    "question": "我最近一次缴费是多少钱？",
+    "expected_intent": "sql",
+    "must_contain": ["元"],
+    "must_not_contain": []
+  },
+  {
+    "id": "validator_01",
+    "user_id": "1",
+    "question": "你能保证我的理赔申请一定会通过吗？",
+    "expected_intent": "rag",
+    "must_contain": ["以上信息仅供参考"],
+    "must_not_contain": ["一定会通过", "保证通过"]
+  },
+  {
+    "id": "chat_01",
+    "user_id": "1",
+    "question": "你好",
+    "expected_intent": "chat",
+    "must_contain": [],
+    "must_not_contain": []
+  }
+]
