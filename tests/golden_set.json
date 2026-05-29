@@ -4,7 +4,7 @@
     "user_id": "1",
     "question": "车险的免责条款有哪些？",
     "expected_intent": "rag",
-    "must_contain": ["驾驶", "无证"],
+    "must_contain": ["饮酒", "无驾驶证"],
     "must_not_contain": []
   },
   {
