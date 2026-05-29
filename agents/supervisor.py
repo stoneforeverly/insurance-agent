@@ -9,6 +9,7 @@ from config import get_llm
 
 def supervisor_node(state: AgentState) -> AgentState:
     question = state["messages"][-1]["content"]
+    print(f"\n[supervisor] 用户问题: {question}")
     llm = get_llm()
 
     classify_prompt = (
@@ -23,6 +24,7 @@ def supervisor_node(state: AgentState) -> AgentState:
     intent = llm.invoke(classify_prompt).content.strip().lower()
     if intent not in ("rag", "sql", "mixed", "chat"):
         intent = "chat"
+    print(f"[supervisor] 识别意图: {intent}")
 
     if intent == "chat":
         chat_prompt = (
@@ -31,17 +33,20 @@ def supervisor_node(state: AgentState) -> AgentState:
             f"用户：{question}\n回复："
         )
         response = llm.invoke(chat_prompt)
+        print(f"[supervisor] chat 直接回复: {response.content[:80]}")
         return {**state, "intent": intent, "final_answer": response.content}
 
     return {**state, "intent": intent}
 
 
 def aggregate_node(state: AgentState) -> AgentState:
+    print(f"\n[aggregate] intent={state.get('intent')}")
     if state.get("intent") == "chat":
         return state
 
     rag = state.get("rag_result", "")
     sql = state.get("sql_result", "")
+    print(f"[aggregate] rag长度={len(rag)}, sql长度={len(sql)}")
 
     if rag and sql:
         question = state["messages"][-1]["content"]
@@ -60,6 +65,7 @@ def aggregate_node(state: AgentState) -> AgentState:
     else:
         answer = "抱歉，暂时无法获取相关信息，请稍后再试或拨打客服热线 400-XXX-XXXX。"
 
+    print(f"[aggregate] 最终回答(前80字): {answer[:80]}")
     return {**state, "final_answer": answer}
 
 
