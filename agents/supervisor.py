@@ -5,6 +5,7 @@ from agents.sql_agent import sql_node
 from agents.validator import validator_node
 from agents.memory import memory_node
 from config import get_llm
+from utils.usage import accumulate
 
 
 def supervisor_node(state: AgentState) -> AgentState:
@@ -21,9 +22,11 @@ def supervisor_node(state: AgentState) -> AgentState:
         f"用户问题：{question}\n分类："
     )
 
-    intent = llm.invoke(classify_prompt).content.strip().lower()
+    intent_resp = llm.invoke(classify_prompt)
+    intent = intent_resp.content.strip().lower()
     if intent not in ("rag", "sql", "mixed", "chat"):
         intent = "chat"
+    usage = accumulate(state, intent_resp)
     print(f"[supervisor] 识别意图: {intent}")
 
     if intent == "chat":
@@ -33,10 +36,11 @@ def supervisor_node(state: AgentState) -> AgentState:
             f"用户：{question}\n回复："
         )
         response = llm.invoke(chat_prompt)
+        usage = accumulate({**state, "usage": usage}, response)
         print(f"[supervisor] chat 直接回复: {response.content[:80]}")
-        return {**state, "intent": intent, "final_answer": response.content}
+        return {**state, "intent": intent, "final_answer": response.content, "usage": usage}
 
-    return {**state, "intent": intent}
+    return {**state, "intent": intent, "usage": usage}
 
 
 def aggregate_node(state: AgentState) -> AgentState:
@@ -57,16 +61,21 @@ def aggregate_node(state: AgentState) -> AgentState:
             f"政策信息：{rag}\n"
             f"账户数据：{sql}\n\n综合回答："
         )
-        answer = llm.invoke(prompt).content
+        resp = llm.invoke(prompt)
+        answer = resp.content
+        usage = accumulate(state, resp)
     elif rag:
         answer = rag
+        usage = state.get("usage") or {"input_tokens": 0, "output_tokens": 0}
     elif sql:
         answer = sql
+        usage = state.get("usage") or {"input_tokens": 0, "output_tokens": 0}
     else:
         answer = "抱歉，暂时无法获取相关信息，请稍后再试或拨打客服热线 400-XXX-XXXX。"
+        usage = state.get("usage") or {"input_tokens": 0, "output_tokens": 0}
 
     print(f"[aggregate] 最终回答(前80字): {answer[:80]}")
-    return {**state, "final_answer": answer}
+    return {**state, "final_answer": answer, "usage": usage}
 
 
 def build_graph():

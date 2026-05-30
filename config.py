@@ -9,9 +9,11 @@ OLLAMA_EMBED_MODEL = os.getenv("OLLAMA_EMBED_MODEL", "nomic-embed-text")
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-sonnet-4-6")
 
+DATABASE_URL = os.getenv("DATABASE_URL", "")
+
+VECTOR_COLLECTION = "insurance_docs"
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE_DIR, "db", "insurance.db")
-CHROMA_PATH = os.path.join(BASE_DIR, "chroma_db")
 
 
 def get_llm():
@@ -23,5 +25,9 @@ def get_llm():
 
 
 def get_embeddings():
-    from langchain_ollama import OllamaEmbeddings
-    return OllamaEmbeddings(model=OLLAMA_EMBED_MODEL)
+    from langchain_huggingface import HuggingFaceEmbeddings
+    return HuggingFaceEmbeddings(
+        model_name="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+        model_kwargs={"device": "cpu"},
+        encode_kwargs={"normalize_embeddings": True},
+    )

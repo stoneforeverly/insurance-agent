@@ -2,6 +2,10 @@
 
 基于 LangGraph 的金融保险领域多 Agent 智能客服，支持 RAG 知识库问答、Text-to-SQL 数据查询、合规验证和多轮对话记忆。
 
+## 在线演示
+
+> 部署后在此填入 Streamlit Cloud URL
+
 ## 架构
 
 ```
@@ -15,66 +19,76 @@
   → 返回回答
 ```
 
-## 快速开始
+## 技术栈
+
+| 层级 | 技术 |
+|------|------|
+| Agent 框架 | LangGraph |
+| RAG | LangChain + pgvector（PostgreSQL） |
+| 数据查询 | PostgreSQL + Text-to-SQL |
+| Embedding | sentence-transformers（多语言，本地运行） |
+| LLM | Ollama（本地开发） / Claude API（生产） |
+| Web UI | Streamlit |
+| 数据库 | PostgreSQL（Neon serverless） |
+
+## 本地开发快速开始
 
 **1. 安装依赖**
 ```bash
 uv venv && uv sync --dev
 ```
 
-**2. 启动 Ollama 并拉取模型**
+**2. 配置环境变量**
 ```bash
-ollama serve
-ollama pull qwen2.5:7b
-ollama pull nomic-embed-text
+cp .env.example .env
+# 编辑 .env，填入 DATABASE_URL 和 ANTHROPIC_API_KEY
 ```
 
-**3. 初始化数据**
+**3. 启动应用（首次启动自动初始化数据库和向量库）**
 ```bash
-uv run python data/seed_db.py     # 初始化 SQLite 模拟数据
-uv run python data/ingest.py      # 向量化保险文档到 ChromaDB
-```
+# 使用 Claude API（推荐）
+LLM_PROVIDER=claude uv run streamlit run app.py
 
-**4. 启动应用**
-```bash
+# 使用 Ollama（本地，需先启动 ollama serve）
 uv run streamlit run app.py
 ```
 
 访问 http://localhost:8501 开始对话。
 
-## 切换为 Claude API
+> **首次启动说明**：`startup.check_and_init()` 会自动检测并完成：
+> 1. 创建 PostgreSQL 表结构并写入模拟数据
+> 2. 下载 embedding 模型（~117MB，仅首次）并将保险文档向量化写入 pgvector
+>
+> 后续启动会跳过此步骤，秒级启动。
 
-复制并编辑 `.env`：
+**手动初始化（可选）**
 ```bash
-cp .env.example .env
+uv run python data/seed_db.py   # 建表 + 种数据
+uv run python data/ingest.py    # 文档向量化
 ```
 
-修改：
-```
-LLM_PROVIDER=claude
-ANTHROPIC_API_KEY=your-api-key
-```
+## 部署到 Streamlit Community Cloud
+
+1. 将代码推送到 GitHub 公开仓库
+2. 登录 [share.streamlit.io](https://share.streamlit.io)，绑定仓库，主文件选 `app.py`
+3. 在 **App Settings → Secrets** 中填入（参考 `.streamlit/secrets.toml.example`）：
+   ```toml
+   LLM_PROVIDER = "claude"
+   ANTHROPIC_API_KEY = "sk-ant-..."
+   CLAUDE_MODEL = "claude-sonnet-4-6"
+   DATABASE_URL = "postgresql://..."
+   ```
+4. 点击 Deploy，首次部署约 3-5 分钟（含模型下载）
 
 ## 运行测试
 
 ```bash
-# 单元测试（无需 Ollama）
+# 单元测试（无需数据库）
 uv run pytest tests/ --ignore=tests/test_integration.py -v
 
-# 集成测试（需要 Ollama 运行）
+# 集成测试（需要 DATABASE_URL 和 LLM_PROVIDER=claude）
 uv run pytest tests/test_integration.py -v
 ```
-
-## 技术栈
-
-| 层级 | 技术 |
-|------|------|
-| Agent 框架 | LangGraph |
-| RAG | LangChain + ChromaDB |
-| 数据查询 | SQLite + Text-to-SQL |
-| LLM | Ollama (qwen2.5:7b) / Claude API |
-| Embedding | Ollama (nomic-embed-text) |
-| Web UI | Streamlit |
 
 ## 演示场景
 
